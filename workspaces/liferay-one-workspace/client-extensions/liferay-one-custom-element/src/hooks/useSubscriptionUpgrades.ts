@@ -18,7 +18,8 @@ export function useSubscriptionUpgrades(
 			SubscriptionUpgrades.getSubscriptionUpgrades({
 				accountId: accountId!,
 				projectExternalReferenceCode: projectExternalReferenceCode!,
-			})
+			}),
+		{shouldRetryOnError: false}
 	);
 }
 

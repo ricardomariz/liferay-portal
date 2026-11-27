@@ -410,6 +410,7 @@ export default {
 	'contacts': 'Contacts',
 	'content': 'Content',
 	'content-management-operations': 'Content Management Operations',
+	'content-marketing-platform': 'Content Marketing Platform',
 	'content-media-type': 'Content Media Type',
 	'content-policy': 'Content Policy',
 	'continue': 'Continue',
@@ -1843,6 +1844,8 @@ export default {
 	'step-x-of-x': 'Step {0} of {1}',
 	'storage': 'Storage',
 	'storefront': 'Storefront',
+	'streamline-how-you-create-and-publish-content-add-our-content-marketing-platform-to-your-liferay-platform-now':
+		'Streamline how you create and publish content. Add our Content Marketing Platform to your Liferay Platform now.',
 	'street-address': 'Street Address',
 	'submit': 'Submit',
 	'submit-solution': 'Submit Solution',
@@ -2213,6 +2216,7 @@ export default {
 	'unused-specifications': 'Unused Specifications',
 	'unused-usage-definitions': 'Unused Usage Definitions',
 	'upgrade': 'Upgrade',
+	'upgrade-now': 'Upgrade Now',
 	'upgrade-unavailable': 'Upgrade Unavailable',
 	'upload': 'Upload',
 	'upload-at-least-one-image-or-add-a-video-url':
