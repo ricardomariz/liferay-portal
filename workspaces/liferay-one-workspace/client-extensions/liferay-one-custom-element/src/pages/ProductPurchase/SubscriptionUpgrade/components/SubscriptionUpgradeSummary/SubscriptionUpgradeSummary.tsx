@@ -93,7 +93,10 @@ const SubscriptionUpgradeSummary = ({
 		<ProductPurchaseShell
 			footerProps={{
 				backButtonProps: {onClick: previousStep},
-				cancelButtonProps: {onClick: exit},
+				cancelButtonProps: {
+					className: 'font-weight-semi-bold text-neutral-7',
+					onClick: exit,
+				},
 				continueButtonProps: {
 					disabled: disabled || !billingAddress || isSubmitting,
 					onClick: () => onOpenChange(true),

@@ -85,7 +85,7 @@ const CostBreakdown = ({pricing}: CostBreakdownProps) => {
 					</small>
 				</div>
 
-				<strong>
+				<strong className="ml-3 text-nowrap">
 					{i18n.sub('x-of-x-months', [
 						String(pricing.remainingMonths),
 						String(pricing.termMonths),

@@ -156,7 +156,7 @@ const SubscriptionUpgradeLayout = ({
 	return (
 		<>
 			<ClayButton
-				className="font-weight-semi-bold mb-4"
+				className="font-weight-semi-bold mb-4 text-neutral-7"
 				displayType="unstyled"
 				onClick={exit}
 			>
