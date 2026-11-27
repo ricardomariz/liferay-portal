@@ -24,31 +24,6 @@ describe('[CLIENT-SPRING-BOOT-SUBSCRIPTION-UPGRADES] SubscriptionUpgrades', () =
 		oAuth2Fetch.mockReset();
 	});
 
-	it('requests the subscription upgrades of an account project', async () => {
-		const subscriptionUpgrades = [
-			{
-				contractEndDate: '2027-06-25',
-				productExternalReferenceCode: 'PRDCT-DXP',
-				targetProductId: 42,
-				type: SubscriptionUpgradeType.CMP_ADD_ON,
-			},
-		];
-
-		oAuth2Fetch.mockResolvedValue(jsonResponse(subscriptionUpgrades));
-
-		await expect(
-			SubscriptionUpgrades.getSubscriptionUpgrades({
-				accountId: 7,
-				projectExternalReferenceCode: 'PRJCT-1',
-			})
-		).resolves.toEqual(subscriptionUpgrades);
-
-		expect(oAuth2Fetch).toHaveBeenCalledWith(
-			'/subscription-upgrades?accountId=7&projectExternalReferenceCode=PRJCT-1',
-			undefined
-		);
-	});
-
 	it('requests the pricing of a subscription upgrade', async () => {
 		oAuth2Fetch.mockResolvedValue(jsonResponse({total: 7500}));
 
@@ -61,7 +36,7 @@ describe('[CLIENT-SPRING-BOOT-SUBSCRIPTION-UPGRADES] SubscriptionUpgrades', () =
 		).resolves.toEqual({total: 7500});
 
 		expect(oAuth2Fetch).toHaveBeenCalledWith(
-			'/subscription-upgrades/pricing?accountId=7&projectExternalReferenceCode=PRJCT-1&type=cmp-add-on',
+			'/subscription-upgrades/pricing?accountId=7&projectExternalReferenceCode=PRJCT-1&type=cmp',
 			undefined
 		);
 	});

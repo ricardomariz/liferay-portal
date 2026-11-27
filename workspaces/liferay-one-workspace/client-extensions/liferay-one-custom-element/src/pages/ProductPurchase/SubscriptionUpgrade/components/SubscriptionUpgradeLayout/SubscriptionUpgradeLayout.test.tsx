@@ -9,6 +9,7 @@ import {MemoryRouter, Route, Routes} from 'react-router';
 import {SWRConfig} from 'swr';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {SubscriptionUpgradeType} from '~/enums/SubscriptionUpgradeType';
+import {useProjectProducts} from '~/hooks/useProjectCommerce';
 import {useSubscriptionUpgrades} from '~/hooks/useSubscriptionUpgrades';
 import {queryGraphQL} from '~/services/graphql/GraphQL';
 import HeadlessAdminUser from '~/services/headless/HeadlessAdminUser';
@@ -19,6 +20,10 @@ import SubscriptionUpgradeLayout, {
 } from './SubscriptionUpgradeLayout';
 
 import type {DeliveryProduct} from '~/types/product';
+
+vi.mock('~/hooks/useProjectCommerce', () => ({
+	useProjectProducts: vi.fn(),
+}));
 
 vi.mock('~/hooks/useSubscriptionUpgrades', () => ({
 	useSubscriptionUpgrades: vi.fn(),
@@ -48,6 +53,12 @@ const Step = () => {
 		<button onClick={previousStep}>{subscriptionUpgrade.type} step</button>
 	);
 };
+
+function mockProjectProducts(items: unknown[]) {
+	vi.mocked(useProjectProducts).mockReturnValue({
+		data: {items},
+	} as unknown as ReturnType<typeof useProjectProducts>);
+}
 
 function mockSubscriptionUpgrades(data: unknown[]) {
 	vi.mocked(useSubscriptionUpgrades).mockReturnValue({
@@ -83,7 +94,7 @@ describe('SubscriptionUpgradeLayout', () => {
 		window.history.replaceState(
 			null,
 			'',
-			'?productId=42&projectExternalReferenceCode=PRJCT-1&upgradeType=cmp-add-on'
+			'?productId=42&projectExternalReferenceCode=PRJCT-1&upgradeType=cmp'
 		);
 
 		Liferay.CommerceContext.account = {
@@ -102,11 +113,25 @@ describe('SubscriptionUpgradeLayout', () => {
 			projects: {items: [{name: 'North America Enterprise'}]},
 		});
 
+		mockProjectProducts([
+			{
+				externalReferenceCode: 'PRDCT-AI-HUB',
+				skus: [{externalReferenceCode: 'SKU-AI-HUB'}],
+			},
+			{
+				externalReferenceCode: 'PRDCT-DXP',
+				skus: [{externalReferenceCode: 'SKU-DXP'}],
+			},
+		]);
+
 		mockSubscriptionUpgrades([
 			{
-				contractEndDate: '2027-06-25',
-				productExternalReferenceCode: 'PRDCT-DXP',
+				contractEndDate: '2027-10-31T00:00:00Z',
+				currentSkuExternalReferenceCode: 'SKU-DXP',
+				key: 'liferay-platform-cmp',
+				targetProduct: 'CMP',
 				targetProductId: 42,
+				targetSkuExternalReferenceCode: 'SKU-CMP',
 				type: SubscriptionUpgradeType.CMP_ADD_ON,
 			},
 		]);
@@ -119,7 +144,7 @@ describe('SubscriptionUpgradeLayout', () => {
 	it('renders the product, the account, the project, and the step for an eligible upgrade', async () => {
 		renderLayout();
 
-		expect(await screen.findByText('cmp-add-on step')).toBeInTheDocument();
+		expect(await screen.findByText('cmp step')).toBeInTheDocument();
 		expect(
 			screen.getByText('Content Marketing Platform')
 		).toBeInTheDocument();
@@ -130,12 +155,12 @@ describe('SubscriptionUpgradeLayout', () => {
 		).toBeInTheDocument();
 	});
 
-	it('requests the upgrades of the account project in the URL', async () => {
+	it('requests the upgrades of the project in the URL', async () => {
 		renderLayout();
 
-		await screen.findByText('cmp-add-on step');
+		await screen.findByText('cmp step');
 
-		expect(useSubscriptionUpgrades).toHaveBeenCalledWith(7, 'PRJCT-1');
+		expect(useSubscriptionUpgrades).toHaveBeenCalledWith('PRJCT-1');
 	});
 
 	it('renders no step when the upgrade is not eligible', async () => {
@@ -146,17 +171,31 @@ describe('SubscriptionUpgradeLayout', () => {
 		expect(
 			await screen.findByText('Upgrade Unavailable')
 		).toBeInTheDocument();
-		expect(screen.queryByText('cmp-add-on step')).not.toBeInTheDocument();
+		expect(screen.queryByText('cmp step')).not.toBeInTheDocument();
 	});
 
-	it('returns to the product details when going back from the first step', async () => {
+	it('returns to the product that owns the current SKU when going back from the first step', async () => {
 		renderLayout();
 
-		await userEvent.click(await screen.findByText('cmp-add-on step'));
+		await userEvent.click(await screen.findByText('cmp step'));
 
 		expect(Liferay.Util.navigate).toHaveBeenCalledWith(
 			expect.stringContaining(
 				'/my-account/#/project/PRJCT-1/products/PRDCT-DXP'
+			)
+		);
+	});
+
+	it('returns to the project products when the current product is unknown', async () => {
+		mockProjectProducts([]);
+
+		renderLayout();
+
+		await userEvent.click(await screen.findByText('cmp step'));
+
+		expect(Liferay.Util.navigate).toHaveBeenCalledWith(
+			expect.stringMatching(
+				/\/my-account\/#\/project\/PRJCT-1\/products$/
 			)
 		);
 	});

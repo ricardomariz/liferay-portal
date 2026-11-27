@@ -16,7 +16,7 @@ import {getSiteURL} from '~/utils/siteUtils';
 import './SubscriptionUpgradeCards.css';
 
 type SubscriptionUpgradeCardsProps = {
-	productExternalReferenceCode: string;
+	skuExternalReferenceCodes: string[];
 };
 
 const subscriptionUpgradeCards: Partial<
@@ -30,12 +30,11 @@ const subscriptionUpgradeCards: Partial<
 };
 
 export default function SubscriptionUpgradeCards({
-	productExternalReferenceCode,
+	skuExternalReferenceCodes,
 }: SubscriptionUpgradeCardsProps) {
 	const {projectId} = useProject();
 
 	const {data: subscriptionUpgrades = []} = useSubscriptionUpgrades(
-		Liferay.CommerceContext.account?.accountId,
 		isUnassignedProject(projectId) ? '' : projectId
 	);
 
@@ -44,9 +43,9 @@ export default function SubscriptionUpgradeCards({
 			{subscriptionUpgrades
 				.filter(
 					(subscriptionUpgrade) =>
-						subscriptionUpgrade.productExternalReferenceCode ===
-							productExternalReferenceCode &&
-						subscriptionUpgradeCards[subscriptionUpgrade.type]
+						skuExternalReferenceCodes.includes(
+							subscriptionUpgrade.currentSkuExternalReferenceCode
+						) && subscriptionUpgradeCards[subscriptionUpgrade.type]
 				)
 				.map((subscriptionUpgrade) => {
 					const {description, title} =
@@ -55,7 +54,7 @@ export default function SubscriptionUpgradeCards({
 					return (
 						<div
 							className="d-flex ml-4 mt-3 p-3 subscription-upgrade-card"
-							key={subscriptionUpgrade.type}
+							key={subscriptionUpgrade.key}
 						>
 							<ClayIcon
 								className="flex-shrink-0 mr-3 subscription-upgrade-card-icon"

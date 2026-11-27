@@ -4,8 +4,8 @@
  */
 
 export const SubscriptionUpgradeType = {
-	AI_HUB_TIER: 'ai-hub-tier',
-	CMP_ADD_ON: 'cmp-add-on',
+	AI_HUB_TIER: 'ai-hub',
+	CMP_ADD_ON: 'cmp',
 } as const;
 
 export type SubscriptionUpgradeType =

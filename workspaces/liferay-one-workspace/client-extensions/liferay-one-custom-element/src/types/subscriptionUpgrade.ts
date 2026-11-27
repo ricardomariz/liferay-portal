@@ -7,11 +7,11 @@ import type {SubscriptionUpgradeType} from '~/enums/SubscriptionUpgradeType';
 
 export type SubscriptionUpgrade = {
 	contractEndDate: string;
-	currentTier?: string;
-	productExternalReferenceCode: string;
+	currentSkuExternalReferenceCode: string;
+	key: string;
+	targetProduct: string;
 	targetProductId: number;
-	targetSkuExternalReferenceCode?: string;
-	targetTier?: string;
+	targetSkuExternalReferenceCode: string;
 	type: SubscriptionUpgradeType;
 };
 

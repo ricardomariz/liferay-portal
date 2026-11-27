@@ -10,6 +10,7 @@ import useSWR from 'swr';
 import AccountAvatar from '~/components/AccountAvatar/AccountAvatar';
 import EmptyState from '~/components/EmptyState/EmptyState';
 import Loading from '~/components/Loading/Loading';
+import {useProjectProducts} from '~/hooks/useProjectCommerce';
 import {useSubscriptionUpgrades} from '~/hooks/useSubscriptionUpgrades';
 import i18n from '~/i18n';
 import ProductPurchaseHeader from '~/pages/ProductPurchase/components/ProductPurchaseHeader/ProductPurchaseHeader';
@@ -81,7 +82,9 @@ const SubscriptionUpgradeLayout = ({
 	const {
 		data: subscriptionUpgrades,
 		isLoading: isSubscriptionUpgradesLoading,
-	} = useSubscriptionUpgrades(accountId, projectExternalReferenceCode);
+	} = useSubscriptionUpgrades(projectExternalReferenceCode);
+
+	const {data: projectProducts} = useProjectProducts();
 
 	const {pathname} = useLocation();
 
@@ -107,10 +110,19 @@ const SubscriptionUpgradeLayout = ({
 		);
 	}
 
-	const exit = () =>
-		Liferay.Util.navigate(
-			`${getSiteURL()}/my-account/#/project/${encodeURIComponent(projectExternalReferenceCode)}/products/${encodeURIComponent(subscriptionUpgrade.productExternalReferenceCode)}`
+	const exit = () => {
+		const currentProduct = projectProducts?.items.find((projectProduct) =>
+			projectProduct.skus?.some(
+				(sku) =>
+					sku.externalReferenceCode ===
+					subscriptionUpgrade.currentSkuExternalReferenceCode
+			)
 		);
+
+		Liferay.Util.navigate(
+			`${getSiteURL()}/my-account/#/project/${encodeURIComponent(projectExternalReferenceCode)}/products${currentProduct ? `/${encodeURIComponent(currentProduct.externalReferenceCode)}` : ''}`
+		);
+	};
 
 	const steps = stepItems.map((stepItem) => ({
 		active: pathname === stepItem.key,

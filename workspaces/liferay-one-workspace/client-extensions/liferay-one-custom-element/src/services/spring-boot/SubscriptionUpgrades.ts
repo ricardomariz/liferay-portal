@@ -7,17 +7,13 @@ import {OneSpringBootOAuth2} from './OAuth2Client';
 
 import type {SubscriptionUpgradeType} from '~/enums/SubscriptionUpgradeType';
 import type {
-	SubscriptionUpgrade,
 	SubscriptionUpgradeOrder,
 	SubscriptionUpgradePricing,
 } from '~/types/subscriptionUpgrade';
 
-type SubscriptionUpgradesParameters = {
+type SubscriptionUpgradeParameters = {
 	accountId: number | string;
 	projectExternalReferenceCode: string;
-};
-
-type SubscriptionUpgradeParameters = SubscriptionUpgradesParameters & {
 	type: SubscriptionUpgradeType;
 };
 
@@ -32,18 +28,6 @@ class SubscriptionUpgradesOAuth2 extends OneSpringBootOAuth2 {
 				accountId: String(accountId),
 				projectExternalReferenceCode,
 				type,
-			})}`
-		);
-	}
-
-	async getSubscriptionUpgrades({
-		accountId,
-		projectExternalReferenceCode,
-	}: SubscriptionUpgradesParameters) {
-		return this.get<SubscriptionUpgrade[]>(
-			`?${new URLSearchParams({
-				accountId: String(accountId),
-				projectExternalReferenceCode,
 			})}`
 		);
 	}

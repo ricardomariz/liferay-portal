@@ -29,10 +29,6 @@ function mockSubscriptionUpgrades(data?: unknown[]) {
 
 describe('SubscriptionUpgradeCards', () => {
 	beforeEach(() => {
-		Liferay.CommerceContext.account = {
-			accountId: 7,
-			accountName: 'El Torero Spa',
-		};
 		Liferay.Util.navigate = vi.fn();
 
 		vi.mocked(useProject).mockReturnValue({
@@ -41,9 +37,12 @@ describe('SubscriptionUpgradeCards', () => {
 
 		mockSubscriptionUpgrades([
 			{
-				contractEndDate: '2027-06-25',
-				productExternalReferenceCode: 'PRDCT-DXP',
+				contractEndDate: '2027-10-31T00:00:00Z',
+				currentSkuExternalReferenceCode: 'SKU-DXP',
+				key: 'liferay-platform-cmp',
+				targetProduct: 'CMP',
 				targetProductId: 42,
+				targetSkuExternalReferenceCode: 'SKU-CMP',
 				type: SubscriptionUpgradeType.CMP_ADD_ON,
 			},
 		]);
@@ -53,20 +52,24 @@ describe('SubscriptionUpgradeCards', () => {
 		vi.clearAllMocks();
 	});
 
-	it('renders the CMP card on the product the add-on is eligible for', () => {
+	it('renders the CMP card on the product that owns the current SKU', () => {
 		render(
-			<SubscriptionUpgradeCards productExternalReferenceCode="PRDCT-DXP" />
+			<SubscriptionUpgradeCards
+				skuExternalReferenceCodes={['SKU-DXP', 'SKU-DXP-DEV']}
+			/>
 		);
 
 		expect(
 			screen.getByText('Content Marketing Platform')
 		).toBeInTheDocument();
-		expect(useSubscriptionUpgrades).toHaveBeenCalledWith(7, 'PRJCT-1');
+		expect(useSubscriptionUpgrades).toHaveBeenCalledWith('PRJCT-1');
 	});
 
 	it('opens the upgrade flow of the project when the CTA is clicked', async () => {
 		render(
-			<SubscriptionUpgradeCards productExternalReferenceCode="PRDCT-DXP" />
+			<SubscriptionUpgradeCards
+				skuExternalReferenceCodes={['SKU-DXP', 'SKU-DXP-DEV']}
+			/>
 		);
 
 		await userEvent.click(
@@ -75,14 +78,16 @@ describe('SubscriptionUpgradeCards', () => {
 
 		expect(Liferay.Util.navigate).toHaveBeenCalledWith(
 			expect.stringContaining(
-				'/product-purchase?productId=42&projectExternalReferenceCode=PRJCT-1&upgradeType=cmp-add-on#/'
+				'/product-purchase?productId=42&projectExternalReferenceCode=PRJCT-1&upgradeType=cmp#/'
 			)
 		);
 	});
 
 	it('renders no card on another product', () => {
 		render(
-			<SubscriptionUpgradeCards productExternalReferenceCode="PRDCT-AI-HUB" />
+			<SubscriptionUpgradeCards
+				skuExternalReferenceCodes={['SKU-AI-HUB']}
+			/>
 		);
 
 		expect(
@@ -94,7 +99,9 @@ describe('SubscriptionUpgradeCards', () => {
 		mockSubscriptionUpgrades([]);
 
 		render(
-			<SubscriptionUpgradeCards productExternalReferenceCode="PRDCT-DXP" />
+			<SubscriptionUpgradeCards
+				skuExternalReferenceCodes={['SKU-DXP', 'SKU-DXP-DEV']}
+			/>
 		);
 
 		expect(
@@ -106,7 +113,9 @@ describe('SubscriptionUpgradeCards', () => {
 		mockSubscriptionUpgrades(undefined);
 
 		render(
-			<SubscriptionUpgradeCards productExternalReferenceCode="PRDCT-DXP" />
+			<SubscriptionUpgradeCards
+				skuExternalReferenceCodes={['SKU-DXP', 'SKU-DXP-DEV']}
+			/>
 		);
 
 		expect(

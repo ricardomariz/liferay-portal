@@ -49,9 +49,9 @@ function renderDetailsTab() {
 			itemType="product"
 			orderInfo={orderInfo}
 			orderItems={[]}
-			productExternalReferenceCode="PRDCT-DXP"
 			productName="Liferay Self-Hosted"
 			profile="basic"
+			skuExternalReferenceCodes={['SKU-DXP']}
 		/>
 	);
 }

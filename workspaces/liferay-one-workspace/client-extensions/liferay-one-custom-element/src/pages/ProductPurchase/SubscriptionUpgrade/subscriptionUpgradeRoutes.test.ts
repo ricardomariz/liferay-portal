@@ -28,8 +28,8 @@ describe('subscriptionUpgradeRoutes', () => {
 	});
 
 	it('accepts only known subscription upgrade types', () => {
-		expect(isSubscriptionUpgradeType('cmp-add-on')).toBe(true);
-		expect(isSubscriptionUpgradeType('ai-hub-tier')).toBe(true);
+		expect(isSubscriptionUpgradeType('cmp')).toBe(true);
+		expect(isSubscriptionUpgradeType('ai-hub')).toBe(true);
 		expect(isSubscriptionUpgradeType('unknown')).toBe(false);
 		expect(isSubscriptionUpgradeType(null)).toBe(false);
 	});

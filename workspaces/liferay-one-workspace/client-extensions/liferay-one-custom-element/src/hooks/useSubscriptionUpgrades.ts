@@ -4,21 +4,14 @@
  */
 
 import useSWR from 'swr';
-import SubscriptionUpgrades from '~/services/spring-boot/SubscriptionUpgrades';
+import Projects from '~/services/spring-boot/Projects';
 
-export function useSubscriptionUpgrades(
-	accountId?: number | string | null,
-	projectExternalReferenceCode?: string
-) {
+export function useSubscriptionUpgrades(projectExternalReferenceCode?: string) {
 	return useSWR(
-		accountId && projectExternalReferenceCode
-			? `/subscription-upgrades/${accountId}/${projectExternalReferenceCode}`
+		projectExternalReferenceCode
+			? `/projects/${projectExternalReferenceCode}/subscription-upgrades`
 			: null,
-		() =>
-			SubscriptionUpgrades.getSubscriptionUpgrades({
-				accountId: accountId!,
-				projectExternalReferenceCode: projectExternalReferenceCode!,
-			}),
+		() => Projects.getSubscriptionUpgrades(projectExternalReferenceCode!),
 		{shouldRetryOnError: false}
 	);
 }
