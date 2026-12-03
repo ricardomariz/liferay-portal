@@ -18,6 +18,7 @@ import com.liferay.one.exception.NoSuchLicenseKeyException;
 import com.liferay.one.exception.NoSuchProductException;
 import com.liferay.one.exception.ProjectNotFoundException;
 import com.liferay.one.exception.SalesforceQueryJobException;
+import com.liferay.one.exception.SubscriptionUpgradeException;
 import com.liferay.one.jira.exception.AccountNotFoundException;
 import com.liferay.one.jira.exception.JiraAssetObjectException;
 import com.liferay.one.service.UserAccountService;
@@ -238,6 +239,18 @@ public abstract class OneBaseRestController extends BaseRestController {
 
 		return _toResponseEntity(
 			HttpStatus.BAD_REQUEST, salesforceQueryJobException.getMessage());
+	}
+
+	@ExceptionHandler(SubscriptionUpgradeException.class)
+	public ResponseEntity<?> handleException(
+		SubscriptionUpgradeException subscriptionUpgradeException) {
+
+		if (_log.isWarnEnabled()) {
+			_log.warn(subscriptionUpgradeException);
+		}
+
+		return _toResponseEntity(
+			HttpStatus.CONFLICT, subscriptionUpgradeException.getMessage());
 	}
 
 	protected UserAccount getMyUserAccount(Jwt jwt) throws Exception {

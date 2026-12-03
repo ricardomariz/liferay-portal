@@ -236,6 +236,61 @@ public class ProvisioningIssueService {
 		}
 	}
 
+	public void addSubscriptionUpgradeOpportunityErrorIssue(
+		Exception exception1, long orderId,
+		String projectExternalReferenceCode) {
+
+		try {
+			Map<String, Object> customFields =
+				HashMapBuilder.<String, Object>put(
+					"labels",
+					new JSONArray(
+					).put(
+						"auto-generated"
+					).put(
+						"provisioning-error"
+					)
+				).build();
+
+			_putJiraOrganizationCustomFields(customFields);
+
+			_jiraIssueService.addIssue(
+				customFields,
+				new JSONObject(
+				).put(
+					"content",
+					new JSONArray(
+					).put(
+						JiraDocumentUtil.createParagraph(
+							StringBundler.concat(
+								"Unable to create the Salesforce opportunity ",
+								"of subscription upgrade order ", orderId,
+								" for project ", projectExternalReferenceCode,
+								". The order has no opportunity until it is ",
+								"sent again."),
+							true)
+					).put(
+						JiraDocumentUtil.createParagraph("Error(s):", false)
+					).put(
+						JiraDocumentUtil.createCodeBlock(
+							StackTraceUtil.getStackTrace(exception1))
+					)
+				).put(
+					"type", "doc"
+				).put(
+					"version", 1
+				),
+				_jiraIssueProvisioningId, _jiraProjectSupportHC,
+				"Subscription Upgrade Opportunity Error for order " + orderId);
+		}
+		catch (Exception exception2) {
+			_log.error(
+				"Unable to add Jira issue for the subscription upgrade " +
+					"opportunity error",
+				exception2);
+		}
+	}
+
 	private void _addErrorIssue(
 		Message message, String opportunityId, String payload,
 		Exception exception1) {

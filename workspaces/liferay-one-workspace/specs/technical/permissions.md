@@ -471,6 +471,7 @@ All classes are in `client-extensions/liferay-one-etc-spring-boot/src/main/java/
 | `POST /products/{productId}/submit` | ProductPermission | yes | `ProductsRestController.java:29` |
 | `GET /projects/{externalReferenceCode}/jira/object-key` | ProjectPermission (VIEW) | yes | `ProjectRestController.java:146` |
 | `GET /projects/{externalReferenceCode}/subscription-upgrades` | ProjectPermission (VIEW), then the account role (Account Administrator or Account Buyer) or the project role (`C_PROJECT_ADMIN`) in `SubscriptionUpgradeService`. Any other role gets an empty list. | yes | `ProjectRestController.java:159` |
+| `POST /projects/{externalReferenceCode}/subscription-upgrades/{key}/orders` | ProjectPermission (VIEW), then the account role (Account Administrator or Account Buyer) or the project role (`C_PROJECT_ADMIN`) in `SubscriptionUpgradeService`. Any other role gets a `403`. The cart is created with the token of the user, so the user also needs the permission to add an order to the account. | yes | `ProjectRestController.postSubscriptionUpgradesOrders` |
 | `POST /projects/{externalReferenceCode}/sync-to-jsm` | ProjectPermission (UPDATE) | yes | `ProjectRestController.java:361` |
 | `GET /projects/{externalReferenceCode}/usage` | ProjectPermission (VIEW) | yes | `ProjectRestController.java:180` |
 | `GET /projects/{externalReferenceCode}/usage/event-history` | ProjectPermission (VIEW) | yes | `ProjectRestController.java:211` |

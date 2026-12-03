@@ -385,6 +385,71 @@ public class ProvisioningIssueServiceTest {
 				"US", "", Collections.emptyList()));
 	}
 
+	@Test
+	public void testAddSubscriptionUpgradeOpportunityErrorIssue()
+		throws Exception {
+
+		_provisioningIssueService.addSubscriptionUpgradeOpportunityErrorIssue(
+			new RuntimeException("boom"), 55, "PROJECT");
+
+		ArgumentCaptor<Map<String, Object>> customFieldsArgumentCaptor =
+			ArgumentCaptor.forClass(Map.class);
+		ArgumentCaptor<JSONObject> descriptionArgumentCaptor =
+			ArgumentCaptor.forClass(JSONObject.class);
+		ArgumentCaptor<String> summaryArgumentCaptor = ArgumentCaptor.forClass(
+			String.class);
+
+		Mockito.verify(
+			_jiraIssueService
+		).addIssue(
+			customFieldsArgumentCaptor.capture(),
+			descriptionArgumentCaptor.capture(),
+			Mockito.eq(_JIRA_ISSUE_PROVISIONING_ID),
+			Mockito.eq(_JIRA_PROJECT_SUPPORT_HC),
+			summaryArgumentCaptor.capture()
+		);
+
+		Assertions.assertEquals(
+			"Subscription Upgrade Opportunity Error for order 55",
+			summaryArgumentCaptor.getValue());
+
+		String description = String.valueOf(
+			descriptionArgumentCaptor.getValue());
+
+		Assertions.assertTrue(description.contains("order 55"));
+		Assertions.assertTrue(description.contains("project PROJECT"));
+		Assertions.assertTrue(description.contains("boom"));
+
+		JSONArray labelsJSONArray =
+			(JSONArray)customFieldsArgumentCaptor.getValue(
+			).get(
+				"labels"
+			);
+
+		Assertions.assertTrue(
+			labelsJSONArray.toList(
+			).contains(
+				"provisioning-error"
+			));
+	}
+
+	@Test
+	public void testAddSubscriptionUpgradeOpportunityErrorIssueSwallowsFailure()
+		throws Exception {
+
+		Mockito.doThrow(
+			new RuntimeException()
+		).when(
+			_jiraIssueService
+		).addIssue(
+			Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
+			Mockito.any()
+		);
+
+		_provisioningIssueService.addSubscriptionUpgradeOpportunityErrorIssue(
+			new RuntimeException("boom"), 55, "PROJECT");
+	}
+
 	private void _invokeAddOpportunityInvoicedIssue(
 		String billingCountry, String ownerEmail,
 		List<String> warningMessages) {

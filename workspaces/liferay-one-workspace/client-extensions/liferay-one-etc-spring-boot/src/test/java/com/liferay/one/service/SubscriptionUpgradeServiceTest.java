@@ -9,6 +9,7 @@ import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.OrderItem;
 import com.liferay.one.constants.RoleConstants;
+import com.liferay.one.exception.SubscriptionUpgradeException;
 import com.liferay.one.model.Entitlement;
 import com.liferay.one.model.Project;
 import com.liferay.one.model.ProjectMembership;
@@ -20,6 +21,7 @@ import com.liferay.one.subscription.upgrade.CMPSubscriptionUpgradeChecker;
 import com.liferay.one.subscription.upgrade.SubscriptionUpgradeChecker;
 import com.liferay.one.subscription.upgrade.SubscriptionUpgradeCheckerHelper;
 import com.liferay.one.subscription.upgrade.SubscriptionUpgradeCheckerTestUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 
 import java.math.BigDecimal;
 
@@ -108,6 +110,17 @@ public class SubscriptionUpgradeServiceTest {
 		).thenReturn(
 			_subscriptionUpgrade2
 		);
+	}
+
+	@Test
+	public void testGetSubscriptionUpgrade() throws Exception {
+		_setUpSubscriptionUpgradePrice(new BigDecimal("500"));
+
+		Assertions.assertSame(
+			_subscriptionUpgrade2,
+			_subscriptionUpgradeService.getSubscriptionUpgrade(
+				CMPSubscriptionUpgradeChecker.KEY,
+				_PROJECT_EXTERNAL_REFERENCE_CODE, _userAccount));
 	}
 
 	@Test
@@ -270,6 +283,40 @@ public class SubscriptionUpgradeServiceTest {
 		_setUpSubscriptionUpgradePrice(null);
 
 		_assertNotFound(AIHubStudioSubscriptionUpgradeChecker.KEY);
+	}
+
+	@Test
+	public void testGetSubscriptionUpgradeRefusesAUserWithoutRole()
+		throws Exception {
+
+		_setUpAccountRole(RoleConstants.NAME_ACCOUNT_MEMBER);
+
+		Assertions.assertThrows(
+			PrincipalException.class,
+			() -> _subscriptionUpgradeService.getSubscriptionUpgrade(
+				CMPSubscriptionUpgradeChecker.KEY,
+				_PROJECT_EXTERNAL_REFERENCE_CODE, _userAccount));
+
+		Mockito.verifyNoInteractions(_entitlementService);
+	}
+
+	@Test
+	public void testGetSubscriptionUpgradeRefusesAnUpgradeThatTheProjectCannotBuy()
+		throws Exception {
+
+		_setUpSubscriptionUpgradePrice(new BigDecimal("500"));
+
+		Mockito.when(
+			_subscriptionUpgradeChecker2.check(_entitlements)
+		).thenReturn(
+			null
+		);
+
+		Assertions.assertThrows(
+			SubscriptionUpgradeException.class,
+			() -> _subscriptionUpgradeService.getSubscriptionUpgrade(
+				CMPSubscriptionUpgradeChecker.KEY,
+				_PROJECT_EXTERNAL_REFERENCE_CODE, _userAccount));
 	}
 
 	@Test
