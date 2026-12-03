@@ -162,12 +162,25 @@ public class SalesforceService extends BaseService {
 	protected JSONArray getLineItemsJSONArray(String licenseType, Order order) {
 		JSONArray jsonArray = new JSONArray();
 
+		JSONObject orderMetadataJSONObject =
+			CommerceOrderUtil.getOrderMetadataJSONObject(order);
+
+		String subscriptionUpgradeEndDate = orderMetadataJSONObject.optString(
+			"subscriptionUpgradeEndDate");
+
 		for (OrderItem orderItem : order.getOrderItems()) {
 			JSONObject jsonObject = new JSONObject();
 
-			if (!Objects.equals(
-					order.getOrderTypeExternalReferenceCode(),
-					"AI_HUB_TOKEN")) {
+			if (Validator.isNotNull(subscriptionUpgradeEndDate)) {
+				jsonObject.put(
+					"endDate", subscriptionUpgradeEndDate
+				).put(
+					"startDate", _format(order.getCreateDate())
+				);
+			}
+			else if (!Objects.equals(
+						order.getOrderTypeExternalReferenceCode(),
+						"AI_HUB_TOKEN")) {
 
 				jsonObject.put(
 					"endDate",
@@ -362,7 +375,11 @@ public class SalesforceService extends BaseService {
 				order.getOrderTypeExternalReferenceCode(), "AI_HUB")) {
 
 			JSONObject aiHubFormJSONObject =
-				orderMetadataJSONObject.getJSONObject("aiHubForm");
+				orderMetadataJSONObject.optJSONObject("aiHubForm");
+
+			if (aiHubFormJSONObject == null) {
+				return projectJSONObject;
+			}
 
 			return projectJSONObject.put(
 				"aiHubAccountName",

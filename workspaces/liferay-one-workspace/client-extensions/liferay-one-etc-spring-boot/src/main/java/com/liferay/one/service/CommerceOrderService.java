@@ -40,6 +40,7 @@ import com.liferay.one.util.SupportLanguageUtil;
 import com.liferay.one.util.SupportRegionUtil;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -82,6 +83,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -91,6 +93,57 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 @Component
 public class CommerceOrderService extends OneBaseService {
+
+	/**
+	 * Creates a cart with the token of the user and returns its order ID, so
+	 * the user is the creator of the order. Commerce takes the creator from the
+	 * caller, and a buyer can create an order only as a cart.
+	 */
+	public long addCart(
+			long accountId, long billingAddressId, long channelId,
+			String currencyCode, Jwt jwt, String orderTypeExternalReferenceCode,
+			long skuId)
+		throws Exception {
+
+		String response = post(
+			getAuthorization(jwt),
+			new JSONObject(
+			).put(
+				"accountId", accountId
+			).put(
+				"billingAddressId", billingAddressId
+			).put(
+				"cartItems",
+				new JSONArray(
+				).put(
+					new JSONObject(
+					).put(
+						"quantity", 1
+					).put(
+						"skuId", skuId
+					)
+				)
+			).put(
+				"currencyCode", currencyCode
+			).put(
+				"orderTypeExternalReferenceCode", orderTypeExternalReferenceCode
+			).toString(),
+			UriComponentsBuilder.fromPath(
+				"/o/headless-commerce-delivery-cart/v1.0/channels/{channelId}" +
+					"/carts"
+			).buildAndExpand(
+				channelId
+			).toUri());
+
+		if (Validator.isNull(response)) {
+			throw new PrincipalException(
+				"Unable to create a cart for account " + accountId);
+		}
+
+		JSONObject jsonObject = new JSONObject(response);
+
+		return jsonObject.getLong("id");
+	}
 
 	public void calculateTax(long commerceOrderId) throws Exception {
 		OrderResource orderResource = _buildOrderResource();
@@ -374,6 +427,33 @@ public class CommerceOrderService extends OneBaseService {
 		}
 	}
 
+	/**
+	 * Sends the order of a subscription upgrade to Salesforce and saves the
+	 * opportunity ID as the external reference code of the order. An order that
+	 * already has an opportunity is not sent again.
+	 */
+	public void createSubscriptionUpgradeOpportunity(long orderId)
+		throws Exception {
+
+		Order order = fetchCommerceOrder(orderId);
+
+		if (order == null) {
+			throw new IllegalArgumentException(
+				"No order exists with ID " + orderId);
+		}
+
+		JSONObject orderMetadataJSONObject =
+			CommerceOrderUtil.getOrderMetadataJSONObject(order);
+
+		if (!_createSalesforceOpportunity(order, orderMetadataJSONObject)) {
+			return;
+		}
+
+		patchOrderCustomFields(
+			orderId,
+			Map.of("order-metadata", orderMetadataJSONObject.toString()));
+	}
+
 	public void dispatchOrderUpdate(long orderId) throws Exception {
 		Order order = fetchCommerceOrder(orderId);
 
@@ -388,9 +468,16 @@ public class CommerceOrderService extends OneBaseService {
 		if (Objects.equals(
 				order.getOrderTypeExternalReferenceCode(), "AI_HUB")) {
 
+			JSONObject orderMetadataJSONObject =
+				CommerceOrderUtil.getOrderMetadataJSONObject(order);
+
+			// The order of a subscription upgrade passes through Pending on
+			// its way to Processing, and it sends its own opportunity.
+
 			if (Objects.equals(
 					order.getOrderStatus(),
-					CommerceOrderConstants.ORDER_STATUS_PENDING)) {
+					CommerceOrderConstants.ORDER_STATUS_PENDING) &&
+				!orderMetadataJSONObject.has("subscriptionUpgradeKey")) {
 
 				try {
 					createAIHubOpportunity(order);
@@ -681,6 +768,12 @@ public class CommerceOrderService extends OneBaseService {
 				"Unable to complete settled orders on application startup",
 				exception);
 		}
+	}
+
+	public void patchOrder(long orderId, Order order) throws Exception {
+		OrderResource orderResource = _buildOrderResource();
+
+		orderResource.patchOrder(orderId, order);
 	}
 
 	public void patchOrderCustomFields(

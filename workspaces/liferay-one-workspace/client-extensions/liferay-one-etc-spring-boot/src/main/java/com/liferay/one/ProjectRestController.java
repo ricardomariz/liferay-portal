@@ -6,6 +6,7 @@
 package com.liferay.one;
 
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
+import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.one.constants.EntitlementConstants;
 import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.constants.RoleConstants;
@@ -35,6 +36,7 @@ import com.liferay.one.service.EntitlementService;
 import com.liferay.one.service.ProjectContactRoleService;
 import com.liferay.one.service.ProjectMembershipService;
 import com.liferay.one.service.ProjectService;
+import com.liferay.one.service.SubscriptionUpgradeOrderService;
 import com.liferay.one.service.SubscriptionUpgradeService;
 import com.liferay.one.service.UsageDefinitionService;
 import com.liferay.one.service.UserAccountService;
@@ -375,6 +377,37 @@ public class ProjectRestController extends OneBaseRestController {
 
 		_userAssignmentService.assignProjectRole(
 			_getProject(projectId), accountRoleExternalReferenceCode, userId);
+	}
+
+	@PostMapping("/{externalReferenceCode}/subscription-upgrades/{key}/orders")
+	public ResponseEntity<String> postSubscriptionUpgradesOrders(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable("externalReferenceCode") String externalReferenceCode,
+			@PathVariable("key") String key, @RequestBody String json)
+		throws Exception {
+
+		_projectPermission.check(ActionKeys.VIEW, jwt, externalReferenceCode);
+
+		JSONObject jsonObject = new JSONObject(json);
+
+		long billingAddressId = jsonObject.optLong("billingAddressId");
+
+		if (billingAddressId <= 0) {
+			throw new ResponseStatusException(
+				HttpStatus.BAD_REQUEST, "A billing address ID is required");
+		}
+
+		Order order =
+			_subscriptionUpgradeOrderService.addSubscriptionUpgradeOrder(
+				billingAddressId, jwt, key, externalReferenceCode,
+				_userAccountService.getMyUserAccount(jwt));
+
+		return new ResponseEntity<>(
+			new JSONObject(
+			).put(
+				"orderId", order.getId()
+			).toString(),
+			HttpStatus.OK);
 	}
 
 	@PostMapping("/{externalReferenceCode}/sync-to-jsm")
@@ -913,6 +946,9 @@ public class ProjectRestController extends OneBaseRestController {
 
 	@Autowired
 	private ProjectService _projectService;
+
+	@Autowired
+	private SubscriptionUpgradeOrderService _subscriptionUpgradeOrderService;
 
 	@Autowired
 	private SubscriptionUpgradeService _subscriptionUpgradeService;

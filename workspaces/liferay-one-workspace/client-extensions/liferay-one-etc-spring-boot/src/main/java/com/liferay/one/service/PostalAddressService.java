@@ -6,7 +6,10 @@
 package com.liferay.one.service;
 
 import com.liferay.headless.admin.user.client.dto.v1_0.PostalAddress;
+import com.liferay.headless.admin.user.client.pagination.Page;
 import com.liferay.headless.admin.user.client.resource.v1_0.PostalAddressResource;
+
+import java.util.Collection;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
@@ -16,6 +19,26 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class PostalAddressService extends OneBaseService {
+
+	public Collection<PostalAddress> getAccountPostalAddresses(
+			String accountExternalReferenceCode)
+		throws Exception {
+
+		PostalAddressResource postalAddressResource =
+			PostalAddressResource.builder(
+			).endpoint(
+				getDXPEndpointAddress(), lxcDXPServerProtocol
+			).header(
+				HttpHeaders.AUTHORIZATION, getAuthorization()
+			).build();
+
+		Page<PostalAddress> page =
+			postalAddressResource.
+				getAccountByExternalReferenceCodePostalAddressesPage(
+					accountExternalReferenceCode);
+
+		return page.getItems();
+	}
 
 	public PostalAddress getPostalAddress(long postalAddressId)
 		throws Exception {

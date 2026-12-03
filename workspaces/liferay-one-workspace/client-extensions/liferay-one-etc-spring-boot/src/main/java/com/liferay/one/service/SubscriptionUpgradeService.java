@@ -9,6 +9,7 @@ import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.OrderItem;
 import com.liferay.one.constants.RoleConstants;
+import com.liferay.one.exception.SubscriptionUpgradeException;
 import com.liferay.one.model.Entitlement;
 import com.liferay.one.model.Project;
 import com.liferay.one.model.ProjectMembership;
@@ -21,6 +22,7 @@ import com.liferay.one.subscription.upgrade.SubscriptionUpgradeChecker;
 import com.liferay.one.subscription.upgrade.SubscriptionUpgradeCheckerHelper;
 import com.liferay.one.util.SubscriptionUpgradePriceUtil;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 
 import java.math.BigDecimal;
 
@@ -45,6 +47,36 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Component
 public class SubscriptionUpgradeService {
+
+	/**
+	 * Returns the upgrade with the given key that the project can buy. The
+	 * purchase calls this before it creates an order, so a user without the
+	 * role is refused and not answered as if the upgrade did not exist.
+	 */
+	public SubscriptionUpgrade getSubscriptionUpgrade(
+			String key, String projectExternalReferenceCode,
+			UserAccount userAccount)
+		throws Exception {
+
+		Project project = _projectService.getProject(
+			projectExternalReferenceCode);
+
+		if (!_hasSubscriptionUpgradeRole(project, userAccount)) {
+			throw new PrincipalException();
+		}
+
+		SubscriptionUpgrade subscriptionUpgrade = _fetchSubscriptionUpgrade(
+			key, project, userAccount);
+
+		if (subscriptionUpgrade == null) {
+			throw new SubscriptionUpgradeException(
+				StringBundler.concat(
+					"Project ", projectExternalReferenceCode,
+					" cannot buy the upgrade ", key));
+		}
+
+		return subscriptionUpgrade;
+	}
 
 	public SubscriptionUpgradePrice getSubscriptionUpgradePrice(
 			String key, String projectExternalReferenceCode,
