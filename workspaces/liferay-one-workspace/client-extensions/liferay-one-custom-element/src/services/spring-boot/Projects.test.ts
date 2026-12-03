@@ -74,6 +74,42 @@ describe('[CLIENT-SPRING-BOOT-PROJECTS] Projects', () => {
 		);
 	});
 
+	it('gets the price of a subscription upgrade of a project', async () => {
+		oAuth2Fetch.mockResolvedValue(
+			new Response(JSON.stringify({total: 9150.68}))
+		);
+
+		await expect(
+			Projects.getSubscriptionUpgradePrice(
+				'PRJCT-1',
+				'liferay-platform-cmp'
+			)
+		).resolves.toEqual({total: 9150.68});
+
+		expect(oAuth2Fetch.mock.calls[0][0]).toBe(
+			'/projects/PRJCT-1/subscription-upgrades/liferay-platform-cmp/price'
+		);
+	});
+
+	it('posts the order of a subscription upgrade of a project', async () => {
+		oAuth2Fetch.mockResolvedValue(
+			new Response(JSON.stringify({orderId: 99}))
+		);
+
+		await expect(
+			Projects.postSubscriptionUpgradeOrder(
+				'PRJCT-1',
+				'liferay-platform-cmp',
+				3
+			)
+		).resolves.toEqual({orderId: 99});
+
+		expect(oAuth2Fetch.mock.calls[0]).toEqual([
+			'/projects/PRJCT-1/subscription-upgrades/liferay-platform-cmp/orders',
+			{body: JSON.stringify({billingAddressId: 3}), method: 'POST'},
+		]);
+	});
+
 	it('patches the active flag of a DXP environment', async () => {
 		oAuth2Fetch.mockResolvedValue(new Response(null, {status: 204}));
 
