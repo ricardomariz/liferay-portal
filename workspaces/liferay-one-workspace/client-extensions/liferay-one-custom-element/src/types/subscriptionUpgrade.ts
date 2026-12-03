@@ -28,9 +28,15 @@ export type SubscriptionUpgradeOrder = {
 
 export type SubscriptionUpgradePricing = {
 	contractEndDate: string;
+	credit?: number;
 	currencyCode: string;
-	lineItems: SubscriptionUpgradeLineItem[];
+	currentMonthlyPrice?: number;
+	key: string;
+	remainingDays: number;
 	remainingMonths: number;
-	termMonths: number;
+	remainingTermPercentage: number;
+	targetAnnualPrice?: number;
+	targetCost?: number;
+	targetMonthlyPrice?: number;
 	total: number;
 };

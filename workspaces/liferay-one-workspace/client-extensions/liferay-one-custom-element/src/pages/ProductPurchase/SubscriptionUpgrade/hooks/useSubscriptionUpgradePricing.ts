@@ -4,23 +4,19 @@
  */
 
 import useSWR from 'swr';
-import SubscriptionUpgrades from '~/services/spring-boot/SubscriptionUpgrades';
-
-import type {SubscriptionUpgradeType} from '~/enums/SubscriptionUpgradeType';
+import Projects from '~/services/spring-boot/Projects';
 
 const useSubscriptionUpgradePricing = (
-	accountId: number | string,
 	projectExternalReferenceCode: string,
-	type: SubscriptionUpgradeType
+	key: string
 ) =>
 	useSWR(
-		`/subscription-upgrades/pricing/${accountId}/${projectExternalReferenceCode}/${type}`,
+		`/projects/${projectExternalReferenceCode}/subscription-upgrades/${key}/price`,
 		() =>
-			SubscriptionUpgrades.getPricing({
-				accountId,
+			Projects.getSubscriptionUpgradePrice(
 				projectExternalReferenceCode,
-				type,
-			}),
+				key
+			),
 		{revalidateOnFocus: false}
 	);
 

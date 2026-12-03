@@ -8,16 +8,15 @@ import CostBreakdown from '~/pages/ProductPurchase/SubscriptionUpgrade/component
 import {useSubscriptionUpgradeLayoutContext} from '~/pages/ProductPurchase/SubscriptionUpgrade/components/SubscriptionUpgradeLayout/SubscriptionUpgradeLayout';
 import SubscriptionUpgradeSummary from '~/pages/ProductPurchase/SubscriptionUpgrade/components/SubscriptionUpgradeSummary/SubscriptionUpgradeSummary';
 import useSubscriptionUpgradePricing from '~/pages/ProductPurchase/SubscriptionUpgrade/hooks/useSubscriptionUpgradePricing';
-import SubscriptionUpgrades from '~/services/spring-boot/SubscriptionUpgrades';
+import Projects from '~/services/spring-boot/Projects';
 
 const CMPAddOnSummary = () => {
-	const {account, projectExternalReferenceCode, subscriptionUpgrade} =
+	const {projectExternalReferenceCode, subscriptionUpgrade} =
 		useSubscriptionUpgradeLayoutContext();
 
 	const {data: pricing, isLoading} = useSubscriptionUpgradePricing(
-		account.id,
 		projectExternalReferenceCode,
-		subscriptionUpgrade.type
+		subscriptionUpgrade.key
 	);
 
 	if (isLoading) {
@@ -28,15 +27,27 @@ const CMPAddOnSummary = () => {
 		<SubscriptionUpgradeSummary
 			disabled={!pricing}
 			onConfirm={(billingAddress) =>
-				SubscriptionUpgrades.postOrder({
-					accountId: account.id,
-					billingAddressId: billingAddress.id!,
+				Projects.postSubscriptionUpgradeOrder(
 					projectExternalReferenceCode,
-					type: subscriptionUpgrade.type,
-				})
+					subscriptionUpgrade.key,
+					billingAddress.id!
+				)
 			}
 		>
-			{pricing && <CostBreakdown pricing={pricing} />}
+			{pricing && (
+				<CostBreakdown
+					lineItems={[
+						{
+							name: subscriptionUpgrade.targetProduct,
+							quantity: 1,
+							total: pricing.total,
+							unitPrice:
+								pricing.targetAnnualPrice ?? pricing.total,
+						},
+					]}
+					pricing={pricing}
+				/>
+			)}
 		</SubscriptionUpgradeSummary>
 	);
 };

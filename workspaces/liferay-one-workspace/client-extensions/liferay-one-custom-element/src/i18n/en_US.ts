@@ -7,6 +7,9 @@ import {Liferay} from '~/services/liferay/liferay';
 
 export default {
 	'1-data-source': '1 Data Source',
+	'1-month-and-1-day-x-percent': '1 month and 1 day ({0}%)',
+	'1-month-and-x-days-x-percent': '1 month and {0} days ({1}%)',
+	'1-month-x-percent': '1 month ({0}%)',
 	'1-ticket': '1 Ticket',
 	'7-days-trials': '7 Days Trials',
 	'30-day-trial': '30-day Trial',
@@ -2360,11 +2363,13 @@ export default {
 		'{0} is "{1}" in Liferay and "{2}" in Salesforce.',
 	'x-items': '{0} Items',
 	'x-me': '{0} (me)',
+	'x-months-and-1-day-x-percent': '{0} months and 1 day ({1}%)',
+	'x-months-and-x-days-x-percent': '{0} months and {1} days ({2}%)',
+	'x-months-x-percent': '{0} months ({1}%)',
 	'x-more': '+{0} more',
 	'x-of-x': '{0} of {1}',
 	'x-of-x-available': '{0} of {1} available',
 	'x-of-x-invitations-were-sent': '{0} of {1} invitations were sent.',
-	'x-of-x-months': '{0} of {1} months',
 	'x-previously-selected-subscriptions-are-no-longer-entitled-and-were-removed':
 		'{0} previously selected subscriptions are no longer entitled and were removed.',
 	'x-records-were-synced-from-salesforce':

@@ -9,13 +9,43 @@ import {Liferay} from '~/services/liferay/liferay';
 import {formatDate} from '~/utils/dateUtils';
 import {formatCurrency} from '~/utils/formatCurrency';
 
-import type {SubscriptionUpgradePricing} from '~/types/subscriptionUpgrade';
+import type {
+	SubscriptionUpgradeLineItem,
+	SubscriptionUpgradePricing,
+} from '~/types/subscriptionUpgrade';
 
 type CostBreakdownProps = {
+	lineItems: SubscriptionUpgradeLineItem[];
 	pricing: SubscriptionUpgradePricing;
 };
 
-const CostBreakdown = ({pricing}: CostBreakdownProps) => {
+const getRemainingTerm = ({
+	remainingDays,
+	remainingMonths,
+	remainingTermPercentage,
+}: SubscriptionUpgradePricing) => {
+	const days = String(remainingDays);
+	const months = String(remainingMonths);
+	const percent = remainingTermPercentage.toFixed(2);
+
+	if (remainingDays === 0) {
+		return remainingMonths === 1
+			? i18n.sub('1-month-x-percent', percent)
+			: i18n.sub('x-months-x-percent', [months, percent]);
+	}
+
+	if (remainingMonths === 1) {
+		return remainingDays === 1
+			? i18n.sub('1-month-and-1-day-x-percent', percent)
+			: i18n.sub('1-month-and-x-days-x-percent', [days, percent]);
+	}
+
+	return remainingDays === 1
+		? i18n.sub('x-months-and-1-day-x-percent', [months, percent])
+		: i18n.sub('x-months-and-x-days-x-percent', [months, days, percent]);
+};
+
+const CostBreakdown = ({lineItems, pricing}: CostBreakdownProps) => {
 	const format = (amount: number) =>
 		formatCurrency(
 			amount,
@@ -45,7 +75,7 @@ const CostBreakdown = ({pricing}: CostBreakdownProps) => {
 				</thead>
 
 				<tbody>
-					{pricing.lineItems.map((lineItem) => (
+					{lineItems.map((lineItem) => (
 						<tr key={lineItem.name}>
 							<td className="table-cell-expand">
 								{lineItem.name}
@@ -86,10 +116,7 @@ const CostBreakdown = ({pricing}: CostBreakdownProps) => {
 				</div>
 
 				<strong className="ml-3 text-nowrap">
-					{i18n.sub('x-of-x-months', [
-						String(pricing.remainingMonths),
-						String(pricing.termMonths),
-					])}
+					{getRemainingTerm(pricing)}
 				</strong>
 			</div>
 		</Section>

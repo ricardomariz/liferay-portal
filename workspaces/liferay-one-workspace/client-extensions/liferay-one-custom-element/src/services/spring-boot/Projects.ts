@@ -12,7 +12,11 @@ import type {
 	ProjectLicensingSetting,
 	ProjectLicensingSettings,
 } from '~/types/projects';
-import type {SubscriptionUpgrade} from '~/types/subscriptionUpgrade';
+import type {
+	SubscriptionUpgrade,
+	SubscriptionUpgradeOrder,
+	SubscriptionUpgradePricing,
+} from '~/types/subscriptionUpgrade';
 
 export type DXPActivationCode = {
 	activationCode: string;
@@ -132,6 +136,15 @@ class ProjectsOAuth2 extends OneSpringBootOAuth2 {
 		);
 	}
 
+	async getSubscriptionUpgradePrice(
+		projectExternalReferenceCode: string,
+		key: string
+	) {
+		return this.get<SubscriptionUpgradePricing>(
+			`/${projectExternalReferenceCode}/subscription-upgrades/${key}/price`
+		);
+	}
+
 	async getSubscriptionUpgrades(projectExternalReferenceCode: string) {
 		return this.get<SubscriptionUpgrade[]>(
 			`/${projectExternalReferenceCode}/subscription-upgrades`
@@ -201,6 +214,17 @@ class ProjectsOAuth2 extends OneSpringBootOAuth2 {
 		return this.post(
 			`/${projectExternalReferenceCode}/user-accounts/${userId}` +
 				`/account-roles/${roleExternalReferenceCode}`
+		);
+	}
+
+	async postSubscriptionUpgradeOrder(
+		projectExternalReferenceCode: string,
+		key: string,
+		billingAddressId: number
+	) {
+		return this.post<SubscriptionUpgradeOrder>(
+			`/${projectExternalReferenceCode}/subscription-upgrades/${key}/orders`,
+			{billingAddressId}
 		);
 	}
 
