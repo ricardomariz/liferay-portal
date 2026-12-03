@@ -434,6 +434,36 @@ When the delivery catalog returns no price, or a price of 0, for the target SKU 
 
 The response has `contractEndDate`, `currencyCode`, `key`, `remainingDays`, `remainingMonths`, `remainingTermPercentage`, and `total`. AI Hub also has `credit`, `currentMonthlyPrice`, `targetCost`, and `targetMonthlyPrice`. CMP also has `targetAnnualPrice`. `remainingMonths` and `remainingDays` are the term in full months and the days after them: December 10, 2026 to September 30, 2027 is 9 months and 21 days. `remainingTermPercentage` is the days in the term ÷ days in the contract year × 100, rounded to 2 decimals (half up): 80.82 for that term. For that term, an AI Hub upgrade from $500 to $1,500 a month gives a credit of −$4,849.32, a target cost of $14,547.95, and a total of $9,698.63.
 
+#### Order of an Upgrade
+
+`POST /projects/{externalReferenceCode}/subscription-upgrades/{key}/orders` (`ProjectRestController.postSubscriptionUpgradesOrders`) buys one upgrade. The body has `billingAddressId`, and the response has `orderId`. `SubscriptionUpgradeOrderService.addSubscriptionUpgradeOrder` creates the order and sends it to Salesforce in the same request.
+
+The endpoint refuses the purchase before it creates anything:
+
+| Case | Answer |
+| --- | --- |
+| The user cannot view the project, or has no Account Administrator, Account Buyer, or `C_PROJECT_ADMIN` role | `403` |
+| The body has no `billingAddressId`, or the address does not belong to the account of the project | `400` |
+| The key names no checker, or the checker offers no upgrade | `409` |
+| The account has a Processing order of the same order type for the project | `409` |
+| The base entitlement has no contract | `409` |
+
+The check for a Processing order and the creation run under a lock for the project and the key, so two requests cannot both pass the check.
+
+The order is created in two parts, because Commerce takes the creator of an order from the caller and ignores a creator sent in the order, and a buyer cannot write prices or statuses:
+
+1. `CommerceOrderService.addCart` creates a cart through the delivery cart API with the token of the user. The cart has the account, the billing address, the currency of the price, the target SKU with quantity 1, and the order type: `CMP` for `liferay-platform-cmp` and `AI_HUB` for `ai-hub-studio`. The order type cannot be changed after the order exists. The user is the creator of the order, and the opportunity takes the name and the email address of the purchaser from the creator.
+
+1. The service account writes the rest. It sets the unit price and the final price of the item to the `total` of the prorated price, with `priceManuallyAdjusted`. It writes `contractId`, `projectName`, `salesforceProjectId`, and `order-metadata` and makes the order Pending. It then writes the total and makes the order Processing. Commerce does not move an Open order to Processing in one step.
+
+`order-metadata` has `salesforceContractId` (the external reference code of the contract), `salesforceProjectId`, `subscriptionUpgradeEndDate` (the contract end date, `yyyy-MM-dd` in UTC), and `subscriptionUpgradeKey`. When the service account cannot write the second part, the service cancels the order and the endpoint answers with the error.
+
+The order stays Processing with payment status Pending and no payment method, so no invoice email is sent and the order does not complete on payment (`CMP` and `AI_HUB` are not in the order types that complete on payment). `OA_COMMERCE_ORDER_UPDATE` runs for each write. `dispatchOrderUpdate` creates no opportunity for a Pending `AI_HUB` order whose `order-metadata` has `subscriptionUpgradeKey`, because the upgrade sends its own.
+
+After the order is Processing, `CommerceOrderService.createSubscriptionUpgradeOpportunity` sends it through the same request as a new purchase (`SalesforceService.postSalesforceOpportunity`), with two differences. The `endDate` of each line is `subscriptionUpgradeEndDate` and not one year from now, and an `AI_HUB` order with no `aiHubForm` sends the project with no AI Hub fields. The `unitPrice` of the line is the prorated price, with no tax. The contract goes in `project.contractId`. On success the opportunity ID becomes the external reference code of the order and is written to `order-metadata.salesforceOpportunityId`, and each line item ID becomes the external reference code of its order item. An order that already has `salesforceOpportunityId` is not sent again.
+
+When Salesforce refuses the request, the service sends it again, up to 3 times, and waits `liferay.one.subscription.upgrade.opportunity.retry.millis` (1 second by default) times the attempt number between them. Any other failure is not sent again, because it may have left an opportunity behind. When every attempt fails, the order stays Processing with no opportunity, `ProvisioningIssueService.addSubscriptionUpgradeOpportunityErrorIssue` opens a Jira issue with the order, the project, and the error, and the endpoint still answers `200` with the order. Nothing sends the order again after that.
+
 ## Attribution to a Project and a Contract
 
 Since LPD-92222 there is no relationship from `L_COMMERCE_ORDER` to `C_PROJECT` or `C_CONTRACT`. The batch files keep only order relationships to the Requests folder objects, AI Hub applications, license keys, and the publisher sales summary. An order points to a project through custom fields on the order. An order item points to a contract through the `contractId` custom field of the order item.
