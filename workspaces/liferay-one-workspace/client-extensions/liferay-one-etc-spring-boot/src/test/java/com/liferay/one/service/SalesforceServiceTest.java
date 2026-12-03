@@ -19,8 +19,11 @@ import java.math.BigDecimal;
 
 import java.net.URI;
 
+import java.time.Instant;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -122,6 +125,30 @@ public class SalesforceServiceTest {
 
 		Assertions.assertEquals("PROD-2", jsonObject.getString("productId"));
 		Assertions.assertEquals(3, jsonObject.getInt("quantity"));
+	}
+
+	@Test
+	public void testGetLineItemsJSONArraySendsTheContractEndDateOfASubscriptionUpgrade() {
+		Order order = new Order();
+
+		order.setCreateDate(
+			() -> Date.from(Instant.parse("2026-12-02T15:00:00Z")));
+		order.setCustomFields(
+			() -> Map.of(
+				"order-metadata",
+				"{\"subscriptionUpgradeEndDate\": \"2027-10-31\"}"));
+		order.setOrderItems(
+			() -> new OrderItem[] {_createOrderItem(1, "PROD-1")});
+		order.setOrderTypeExternalReferenceCode(() -> "CMP");
+
+		JSONArray jsonArray = _salesforceService.getLineItemsJSONArray(
+			"Subscription", order);
+
+		JSONObject jsonObject = jsonArray.getJSONObject(0);
+
+		Assertions.assertEquals("2027-10-31", jsonObject.getString("endDate"));
+		Assertions.assertEquals(
+			"2026-12-02", jsonObject.getString("startDate"));
 	}
 
 	@Test

@@ -8,6 +8,7 @@ package com.liferay.one;
 import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductSpecification;
+import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.constants.RoleConstants;
 import com.liferay.one.exception.DataOpsUnavailableException;
@@ -36,6 +37,7 @@ import com.liferay.one.service.EntitlementService;
 import com.liferay.one.service.ProjectContactRoleService;
 import com.liferay.one.service.ProjectMembershipService;
 import com.liferay.one.service.ProjectService;
+import com.liferay.one.service.SubscriptionUpgradeOrderService;
 import com.liferay.one.service.SubscriptionUpgradeService;
 import com.liferay.one.service.UsageDefinitionService;
 import com.liferay.one.service.UserAccountService;
@@ -108,6 +110,9 @@ public class ProjectRestControllerTest {
 			_projectRestController, "_projectPermission", _projectPermission);
 		ReflectionTestUtils.setField(
 			_projectRestController, "_projectService", _projectService);
+		ReflectionTestUtils.setField(
+			_projectRestController, "_subscriptionUpgradeOrderService",
+			_subscriptionUpgradeOrderService);
 		ReflectionTestUtils.setField(
 			_projectRestController, "_subscriptionUpgradeService",
 			_subscriptionUpgradeService);
@@ -1632,6 +1637,74 @@ public class ProjectRestControllerTest {
 	}
 
 	@Test
+	public void testPostSubscriptionUpgradesOrdersChecksViewPermission()
+		throws Exception {
+
+		_denyProjectPermission(ActionKeys.VIEW);
+
+		Assertions.assertThrows(
+			PrincipalException.class,
+			() -> _projectRestController.postSubscriptionUpgradesOrders(
+				null, _PROJECT_EXTERNAL_REFERENCE_CODE, "liferay-platform-cmp",
+				"{\"billingAddressId\": 7}"));
+
+		Mockito.verifyNoInteractions(_subscriptionUpgradeOrderService);
+	}
+
+	@Test
+	public void testPostSubscriptionUpgradesOrdersRefusesABodyWithoutBillingAddress()
+		throws Exception {
+
+		ResponseStatusException responseStatusException =
+			Assertions.assertThrows(
+				ResponseStatusException.class,
+				() -> _projectRestController.postSubscriptionUpgradesOrders(
+					null, _PROJECT_EXTERNAL_REFERENCE_CODE,
+					"liferay-platform-cmp", "{}"));
+
+		Assertions.assertEquals(
+			HttpStatus.BAD_REQUEST, responseStatusException.getStatusCode());
+
+		Mockito.verifyNoInteractions(_subscriptionUpgradeOrderService);
+	}
+
+	@Test
+	public void testPostSubscriptionUpgradesOrdersReturnsTheOrderId()
+		throws Exception {
+
+		UserAccount userAccount = new UserAccount();
+
+		Mockito.when(
+			_userAccountService.getMyUserAccount(null)
+		).thenReturn(
+			userAccount
+		);
+
+		Order order = new Order();
+
+		order.setId(() -> 55L);
+
+		Mockito.when(
+			_subscriptionUpgradeOrderService.addSubscriptionUpgradeOrder(
+				7, null, "liferay-platform-cmp",
+				_PROJECT_EXTERNAL_REFERENCE_CODE, userAccount)
+		).thenReturn(
+			order
+		);
+
+		ResponseEntity<String> responseEntity =
+			_projectRestController.postSubscriptionUpgradesOrders(
+				null, _PROJECT_EXTERNAL_REFERENCE_CODE, "liferay-platform-cmp",
+				"{\"billingAddressId\": 7}");
+
+		Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+
+		JSONObject jsonObject = new JSONObject(responseEntity.getBody());
+
+		Assertions.assertEquals(55, jsonObject.getLong("orderId"));
+	}
+
+	@Test
 	public void testPostSyncToJSMChecksUpdatePermission() throws Exception {
 		_denyProjectPermission(ActionKeys.UPDATE);
 
@@ -2309,6 +2382,9 @@ public class ProjectRestControllerTest {
 	private ProjectRestController _projectRestController;
 	private final ProjectService _projectService = Mockito.mock(
 		ProjectService.class);
+	private final SubscriptionUpgradeOrderService
+		_subscriptionUpgradeOrderService = Mockito.mock(
+			SubscriptionUpgradeOrderService.class);
 	private final SubscriptionUpgradeService _subscriptionUpgradeService =
 		Mockito.mock(SubscriptionUpgradeService.class);
 	private final UsageDefinitionService _usageDefinitionService = Mockito.mock(

@@ -1602,6 +1602,90 @@ public class CommerceOrderServiceTest {
 	}
 
 	@Test
+	public void testCreateSubscriptionUpgradeOpportunity() throws Exception {
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceProjectId\": \"a1tTEST\", " +
+					"\"subscriptionUpgradeKey\": \"ai-hub-studio\"}",
+				CommerceOrderConstants.ORDER_STATUS_PROCESSING));
+
+		_whenPostSalesforceOpportunity("006TEST");
+
+		_commerceOrderService.createSubscriptionUpgradeOpportunity(_ORDER_ID);
+
+		Mockito.verify(
+			_commerceOrderService
+		).patchOrderExternalReferenceCode(
+			_ORDER_ID, "006TEST"
+		);
+
+		ArgumentCaptor<Map<String, String>> mapArgumentCaptor =
+			ArgumentCaptor.forClass(Map.class);
+
+		Mockito.verify(
+			_commerceOrderService
+		).patchOrderCustomFields(
+			ArgumentMatchers.eq(_ORDER_ID), mapArgumentCaptor.capture()
+		);
+
+		Map<String, String> customFields = mapArgumentCaptor.getValue();
+
+		JSONObject orderMetadataJSONObject = new JSONObject(
+			customFields.get("order-metadata"));
+
+		Assertions.assertEquals(
+			"006TEST",
+			orderMetadataJSONObject.getString("salesforceOpportunityId"));
+		Assertions.assertEquals(
+			"ai-hub-studio",
+			orderMetadataJSONObject.getString("subscriptionUpgradeKey"));
+	}
+
+	@Test
+	public void testCreateSubscriptionUpgradeOpportunityFailsWhenSalesforceRefuses()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceProjectId\": \"a1tTEST\", " +
+					"\"subscriptionUpgradeKey\": \"ai-hub-studio\"}",
+				CommerceOrderConstants.ORDER_STATUS_PROCESSING));
+
+		_whenPostSalesforceOpportunity(null);
+
+		Assertions.assertThrows(
+			IllegalStateException.class,
+			() -> _commerceOrderService.createSubscriptionUpgradeOpportunity(
+				_ORDER_ID));
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).patchOrderExternalReferenceCode(
+			ArgumentMatchers.anyLong(), ArgumentMatchers.anyString()
+		);
+	}
+
+	@Test
+	public void testCreateSubscriptionUpgradeOpportunitySkipsOrderWithOpportunity()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceOpportunityId\": \"006TEST\", " +
+					"\"subscriptionUpgradeKey\": \"ai-hub-studio\"}",
+				CommerceOrderConstants.ORDER_STATUS_PROCESSING));
+
+		_commerceOrderService.createSubscriptionUpgradeOpportunity(_ORDER_ID);
+
+		Mockito.verify(
+			_salesforceService, Mockito.never()
+		).postSalesforceOpportunity(
+			ArgumentMatchers.any(), ArgumentMatchers.anyString(),
+			ArgumentMatchers.any(Order.class), ArgumentMatchers.any()
+		);
+	}
+
+	@Test
 	public void testDispatchOrderUpdateAssignsCurrencyBasedOnPostalAddress()
 		throws Exception {
 
@@ -2353,6 +2437,25 @@ public class CommerceOrderServiceTest {
 		).completeSettledOrder(
 			ArgumentMatchers.any(Order.class)
 		);
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).createAIHubOpportunity(
+			ArgumentMatchers.any(Order.class)
+		);
+	}
+
+	@Test
+	public void testDispatchOrderUpdateSkipsPendingSubscriptionUpgradeOrder()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceProjectId\": \"a1tTEST\", " +
+					"\"subscriptionUpgradeKey\": \"ai-hub-studio\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_commerceOrderService.dispatchOrderUpdate(_ORDER_ID);
 
 		Mockito.verify(
 			_commerceOrderService, Mockito.never()
